@@ -13,7 +13,7 @@ function authUser(req, res, next) {
   const token = header.split(" ")[1];
 
   try {
-    const payload = jwt.verify(token, env.ACCESS_TOKEN_SECRET);
+    const payload = jwt.verify(token, env.ACCESS_TOKEN_SECRET, { algorithms: ["HS256"] });
     req.user = { id: payload.id, role: payload.role };
     next();
   } catch (err) {

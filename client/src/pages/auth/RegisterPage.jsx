@@ -1,72 +1,82 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import api from '../../api/axios'
-import { useAuth } from '../../context/useAuth'
+import { Link } from 'react-router'
+import AuthPasswordInput from '../../components/AuthPasswordInput'
+import AuthLayout from '../../components/AuthLayout'
 
-const RegisterPage = () => {
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'customer', city: '' })
-  const [error, setError] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const { login } = useAuth()
-  const navigate = useNavigate()
-
-  const handleChange = (event) => {
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
-  }
-
-  const handleSubmit = async (event) => {
-    event.preventDefault()
-    setError('')
-    setIsSubmitting(true)
-
-    try {
-      const { data } = await api.post('/api/auth/register', form)
-      login(data.accessToken, data.user)
-      navigate('/', { replace: true })
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Could not create your account. Check the API connection and try again.')
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  return (
-    <main className="mx-auto mt-12 w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-2xl font-semibold text-slate-900">Create a Platter account</h1>
-      <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
-        <label className="block text-sm font-medium text-slate-700">
-          Name
-          <input className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2" name="name" onChange={handleChange} required value={form.name} />
-        </label>
-        <label className="block text-sm font-medium text-slate-700">
-          Email
-          <input autoComplete="email" className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2" name="email" onChange={handleChange} required type="email" value={form.email} />
-        </label>
-        <label className="block text-sm font-medium text-slate-700">
-          Password
-          <input autoComplete="new-password" className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2" minLength={6} name="password" onChange={handleChange} required type="password" value={form.password} />
-        </label>
-        <label className="block text-sm font-medium text-slate-700">
-          Account type
-          <select className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2" name="role" onChange={handleChange} value={form.role}>
-            <option value="customer">Customer</option>
-            <option value="owner">Restaurant owner</option>
-          </select>
-        </label>
-        <label className="block text-sm font-medium text-slate-700">
-          City <span className="font-normal text-slate-500">(optional)</span>
-          <input autoComplete="address-level2" className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2" name="city" onChange={handleChange} value={form.city} />
-        </label>
-        {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
-        <button className="w-full rounded-md bg-orange-600 px-4 py-2 font-semibold text-white hover:bg-orange-700 disabled:cursor-wait disabled:opacity-60" disabled={isSubmitting} type="submit">
-          {isSubmitting ? 'Creating account…' : 'Create account'}
-        </button>
-      </form>
-      <p className="mt-5 text-sm text-slate-600">
-        Already have an account? <Link className="font-medium text-orange-700 underline" to="/login">Log in</Link>
-      </p>
-    </main>
-  )
-}
+const RegisterPage = ({ fields, errors, isOwner, requestError, isSubmitting, onSubmit }) => (
+  <AuthLayout headline="Your next meal starts here." subtitle="A good meal is just around the corner.">
+    <p className="auth-card-eyebrow">JOIN PLATTER</p>
+    <h2 className="auth-card-title">Create account</h2>
+    <form className="auth-form" onSubmit={onSubmit}>
+      <label className="sr-only" htmlFor="name">Full name</label>
+      <input
+        autoComplete="name"
+        className="auth-input"
+        id="name"
+        placeholder="Full name"
+        {...fields.name}
+      />
+      {errors.name && <p className="auth-error">{errors.name.message}</p>}
+      <label className="sr-only" htmlFor="email">Email</label>
+      <input
+        autoComplete="email"
+        className="auth-input"
+        id="email"
+        placeholder="Email"
+        type="email"
+        {...fields.email}
+      />
+      {errors.email && <p className="auth-error">{errors.email.message}</p>}
+      <label className="sr-only" htmlFor="password">Password</label>
+      <AuthPasswordInput
+        autoComplete="new-password"
+        id="password"
+        placeholder="Password"
+        {...fields.password}
+      />
+      {errors.password && <p className="auth-error">{errors.password.message}</p>}
+      <label className="sr-only" htmlFor="city">City</label>
+      <input
+        autoComplete="address-level2"
+        className="auth-input"
+        id="city"
+        placeholder="City"
+        {...fields.city}
+      />
+      {errors.city && <p className="auth-error">{errors.city.message}</p>}
+      <label className="sr-only" htmlFor="role">Account role</label>
+      <select
+        className="auth-input auth-select"
+        id="role"
+        {...fields.role}
+      >
+        <option value="customer">Customer</option>
+        <option value="owner">Owner</option>
+      </select>
+      {isOwner && (
+        <>
+          <label className="sr-only" htmlFor="ownerRegistrationCode">Owner invitation code</label>
+          <AuthPasswordInput
+            autoComplete="off"
+            id="ownerRegistrationCode"
+            placeholder="Owner invitation code"
+            {...fields.ownerRegistrationCode}
+          />
+          {errors.ownerRegistrationCode && <p className="auth-error">{errors.ownerRegistrationCode.message}</p>}
+        </>
+      )}
+      {requestError && <p className="auth-error" role="alert">{requestError}</p>}
+      <button
+        className="auth-button"
+        disabled={isSubmitting}
+        type="submit"
+      >
+        {isSubmitting ? 'Creating account…' : 'Register'}
+      </button>
+    </form>
+    <p className="auth-footer">
+      Already have an account? <Link to="/login">Login</Link>
+    </p>
+  </AuthLayout>
+)
 
 export default RegisterPage

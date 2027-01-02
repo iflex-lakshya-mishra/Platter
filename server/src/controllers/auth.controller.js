@@ -1,4 +1,5 @@
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const env = require("../config/env");
 const User = require("../models/user.model");
@@ -56,20 +57,40 @@ function rejectRefresh(res, message) {
 
 // POST /api/auth/register
 async function register(req, res) {
-  const { name, email, password, role = "customer", city } = req.body;
+  const { name, email, password, role = "customer", city, ownerRegistrationCode } = req.body;
 
   if (typeof name !== "string" || typeof email !== "string" || typeof password !== "string") {
     return res.status(400).json({ message: "name, email and password are required" });
   }
-  if (password.length < 6) {
-    return res.status(400).json({ message: "Password must be at least 6 characters" });
+  if (password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
+    return res.status(400).json({ message: "Password must be 8 to 72 bytes long" });
   }
   if (!["customer", "owner"].includes(role)) {
     return res.status(400).json({ message: "role must be customer or owner" });
   }
 
+  if (role === "owner") {
+    const expectedCode = Buffer.from(env.OWNER_REGISTRATION_CODE || "", "utf8");
+    const suppliedCode = Buffer.from(typeof ownerRegistrationCode === "string" ? ownerRegistrationCode : "", "utf8");
+    const validCode = expectedCode.length > 0 && expectedCode.length === suppliedCode.length
+      && crypto.timingSafeEqual(expectedCode, suppliedCode);
+
+    if (!validCode) {
+      return res.status(403).json({ message: "A valid owner invitation code is required" });
+    }
+  }
+
+  const normalizedName = name.trim();
+  const normalizedCity = typeof city === "string" ? city.trim() : "";
+  if (normalizedName.length < 2 || normalizedName.length > 100 || normalizedCity.length > 100) {
+    return res.status(400).json({ message: "Name or city is invalid" });
+  }
+
   // No unique index yet, so we check for duplicates by hand
   const normalizedEmail = email.trim().toLowerCase();
+  if (normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return res.status(400).json({ message: "Enter a valid email address" });
+  }
   const existingUser = await User.findOne({ email: normalizedEmail });
   if (existingUser) {
     return res.status(409).json({ message: "Email is already registered" });
@@ -77,11 +98,11 @@ async function register(req, res) {
 
   const hashedPassword = await bcrypt.hash(password, 10);
   const user = await User.create({
-    name,
+    name: normalizedName,
     email: normalizedEmail,
     password: hashedPassword,
     role,
-    city,
+    city: normalizedCity,
   });
 
   const accessToken = await issueTokens(res, user);
@@ -120,7 +141,7 @@ async function refresh(req, res) {
 
   let payload;
   try {
-    payload = jwt.verify(token, env.REFRESH_TOKEN_SECRET);
+    payload = jwt.verify(token, env.REFRESH_TOKEN_SECRET, { algorithms: ["HS256"] });
   } catch {
     return rejectRefresh(res, "Invalid or expired refresh token");
   }
@@ -146,7 +167,7 @@ async function logout(req, res) {
 
   if (token) {
     try {
-      const payload = jwt.verify(token, env.REFRESH_TOKEN_SECRET);
+      const payload = jwt.verify(token, env.REFRESH_TOKEN_SECRET, { algorithms: ["HS256"] });
       await User.findByIdAndUpdate(payload.id, { refreshToken: null });
     } catch {
       // Token is invalid or expired: nothing to revoke, just clear the cookie

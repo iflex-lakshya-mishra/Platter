@@ -45,6 +45,7 @@ Copy the root `.env.example` to `server/.env` and `client/.env`, then fill the a
 | `MONGO_URI` | Server | MongoDB connection string |
 | `ACCESS_TOKEN_SECRET` | Server | JWT access token signing secret |
 | `REFRESH_TOKEN_SECRET` | Server | JWT refresh token signing secret |
+| `OWNER_REGISTRATION_CODE` | Server | Required server-side invitation code for creating owner accounts |
 | `ACCESS_TOKEN_EXPIRY` | Server | Access token lifetime (defaults to `15m`) |
 | `REFRESH_TOKEN_EXPIRY` | Server | Refresh token lifetime (defaults to `7d`) |
 | `CUSTOMER_COUNT` | Seed script | Number of generated customers |

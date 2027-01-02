@@ -1,7 +1,7 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import CustomerLayout from '../layouts/CustomerLayout'
-import LoginPage from '../pages/auth/LoginPage'
-import RegisterPage from '../pages/auth/RegisterPage'
+import LoginContainer from '../containers/auth/LoginContainer'
+import RegisterContainer from '../containers/auth/RegisterContainer'
 import AboutPage from '../pages/main/AboutPage'
 import CartPage from '../pages/main/CartPage'
 import HomePage from '../pages/main/HomePage'
@@ -14,8 +14,8 @@ const router = createBrowserRouter([
     path: '/',
     element: <CustomerLayout />,
     children: [
-      { path: 'login', element: <LoginPage /> },
-      { path: 'register', element: <RegisterPage /> },
+      { path: 'login', element: <LoginContainer /> },
+      { path: 'register', element: <RegisterContainer /> },
       {
         element: <ProtectedRoute />,
         children: [

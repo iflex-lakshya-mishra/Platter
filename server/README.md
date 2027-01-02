@@ -38,6 +38,7 @@ npm run dev               # starts the server with nodemon on http://localhost:3
 | `MONGO_URI`            | `mongodb://127.0.0.1:27017/foodhub`      |                                                  |
 | `ACCESS_TOKEN_SECRET`  | long random string                       | Generate one with `openssl rand -hex 32`         |
 | `REFRESH_TOKEN_SECRET` | another long random string               | Must be different from the access secret         |
+| `OWNER_REGISTRATION_CODE` | long random invitation code             | Required when registering a restaurant owner account |
 | `ACCESS_TOKEN_EXPIRY`  | `15m`                                    |                                                  |
 | `REFRESH_TOKEN_EXPIRY` | `7d`                                     |                                                  |
 | `CUSTOMER_COUNT`       | `900000`                                 | Seed only                                        |
@@ -152,7 +153,7 @@ Owner routes on a restaurant also check that the restaurant belongs to the logge
 
 | Method | Path                  | Auth   | Description                                              |
 | ------ | --------------------- | ------ | -------------------------------------------------------- |
-| POST   | `/api/auth/register`  | public | Body: `name, email, password, role?, city?`. `role` is `customer` (default) or `owner` |
+| POST   | `/api/auth/register`  | public | Body: `name, email, password, role?, city?`; owner registration also requires `ownerRegistrationCode` |
 | POST   | `/api/auth/login`     | public | Body: `email, password`                                  |
 | POST   | `/api/auth/refresh`   | cookie | Get a new access token and rotate the refresh token      |
 | POST   | `/api/auth/logout`    | cookie | Invalidate the refresh token and clear the cookie        |
